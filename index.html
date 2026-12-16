@@ -11,7 +11,7 @@
     font-size: 13px; color: #000; background: #008080;
     overflow: hidden; user-select: none; -webkit-user-select: none;
   }
-  button { font: inherit; color: inherit; }
+  button { font: inherit; color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
   /* ---------- Win98 입체 테두리 ---------- */
   .raised { box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
@@ -49,17 +49,17 @@
   .statusbar div { padding: 4px 8px; }
 
   /* ---------- 솔리테어 ---------- */
-  #sol-board { position: relative; height: 470px; background: #008000; overflow: hidden; touch-action: none; }
+  #sol-board { position: relative; height: 470px; font-size: 14px; background: #008000; overflow: hidden; touch-action: none; }
   .card { position: absolute; width: 71px; height: 96px; box-sizing: border-box; background: #fff; border: 1px solid #000; border-radius: 4px; font-weight: 700; cursor: pointer; }
   .card.back { background: #000080 repeating-linear-gradient(45deg, #2020b0 0 3px, #000080 3px 7px); }
   .card.red { color: #c00000; }
   .card.dragging { box-shadow: 3px 5px 8px rgba(0,0,0,.45); }
-  .c-tl, .c-br { position: absolute; font-size: 14px; line-height: 1.05; text-align: center; }
-  .c-tl { top: 4px; left: 5px; }
+  .c-tl, .c-br { position: absolute; font-size: 1em; line-height: 1.05; text-align: center; }
+  .c-tl { top: .3em; left: .35em; }
   .c-br { bottom: 4px; right: 5px; transform: rotate(180deg); }
-  .c-mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; }
-  .c-mid.face { font-size: 26px; }
-  .slot { position: absolute; width: 71px; height: 96px; box-sizing: border-box; border: 2px solid #3cb43c; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: #3cb43c; }
+  .c-mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 2.43em; }
+  .c-mid.face { font-size: 1.86em; }
+  .slot { position: absolute; width: 71px; height: 96px; box-sizing: border-box; border: 2px solid #3cb43c; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 2.14em; color: #3cb43c; }
   .slot.stock { cursor: pointer; }
 
   /* ---------- 지뢰찾기 ---------- */
@@ -86,8 +86,30 @@
   #dialog-back.show { display: flex; }
   .dialog { background: #c0c0c0; padding: 3px; min-width: 300px; max-width: 460px; }
   .dialog .body { padding: 16px 16px 8px; line-height: 1.6; }
-  .dialog .actions { display: flex; justify-content: center; gap: 8px; padding: 8px 16px 14px; }
+  .dialog .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 8px 16px 14px; }
   .dialog .actions button { min-width: 88px; min-height: 30px; }
+
+  /* ---------- 모바일 전체 화면 ---------- */
+  #mobile-bar { display: none; }
+  body.mobile #desktop { inset: 0; padding: 0; }
+  body.mobile #icons, body.mobile #taskbar, body.mobile #win > .titlebar,
+  body.mobile .menubar, body.mobile .toolbar, body.mobile .side { display: none; }
+  body.mobile #stage { transform: none; }
+  body.mobile #win { width: 100vw; height: 100vh; height: 100dvh; padding: 0; gap: 0; box-shadow: none; }
+  body.mobile #mobile-bar { display: flex; gap: 4px; padding: 4px; align-items: stretch; border-bottom: 1px solid #808080; }
+  body.mobile #mobile-bar .btn { min-height: 44px; padding: 0 10px; }
+  body.mobile #mobile-bar .mtab { flex: 1; }
+  body.mobile #mobile-bar .mtab.on { font-weight: 700; background: #d6d6d6; }
+  #m-flag { display: none; align-items: center; gap: 4px; }
+  body.mobile.mines #m-flag { display: flex; }
+  #m-flag[aria-pressed="true"] { background: #ffd6d6; font-weight: 700; }
+  body.mobile #sol-panel, body.mobile #mine-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.mobile #sol-board, body.mobile #mine-area { flex: 1; height: auto; min-height: 0; }
+  body.mobile #mine-area { padding: 6px; }
+  body.mobile .ms-box { padding: 6px; gap: 6px; }
+  body.mobile .dialog { max-width: calc(100vw - 24px); }
+  body.mobile .c-br { display: none; }
+  body.mobile .c-tl { white-space: nowrap; }
 
   /* ---------- 작업 표시줄 ---------- */
   #taskbar { position: fixed; left: 0; right: 0; bottom: 0; height: 36px; background: #c0c0c0; display: flex; align-items: center; gap: 6px; padding: 0 4px; box-sizing: border-box; }
@@ -119,6 +141,16 @@
           <button class="btn raised" aria-label="최대화" disabled>□</button>
           <button class="btn raised" id="btn-close" aria-label="닫기" style="margin-left:2px">✕</button>
         </div>
+      </div>
+
+      <div id="mobile-bar">
+        <button class="btn mtab" data-game="solitaire">솔리테어</button>
+        <button class="btn mtab" data-game="minesweeper">지뢰찾기</button>
+        <button class="btn raised" id="m-flag" aria-pressed="false" aria-label="깃발 모드">
+          <svg width="20" height="22" viewBox="0 0 16 18" aria-hidden="true"><path d="M8 1 1 5.5 8 10z" fill="#e00000"/><line x1="8" y1="2" x2="8" y2="14" stroke="#000" stroke-width="1.6"/><rect x="3" y="14" width="10" height="2.5"/></svg>깃발
+        </button>
+        <button class="btn raised" id="m-opt">옵션</button>
+        <button class="btn raised" id="m-new">새 게임</button>
       </div>
 
       <div class="menubar" id="menubar">
@@ -206,15 +238,26 @@ let SCALE = 1;
 function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 function save(key, v) { try { localStorage.setItem(key, v); } catch (e) { /* 저장 불가 환경 */ } }
 
+const mobileQuery = window.matchMedia('(max-width: 760px), (max-height: 500px)');
+let MOBILE = false;
+function applyMode() {
+  MOBILE = mobileQuery.matches;
+  document.body.classList.toggle('mobile', MOBILE);
+  if (MOBILE) $('win').classList.remove('hidden');
+  fit();
+  if (game === 'solitaire') renderSol(); else sizeMines();
+}
 function fit() {
   const win = $('win');
+  if (MOBILE) { SCALE = 1; $('stage').style.transform = ''; return; }
   if (win.classList.contains('hidden')) return;
   const availW = window.innerWidth - 16;
   const availH = window.innerHeight - 36 - 32;
   SCALE = Math.min(1, availW / win.offsetWidth, availH / win.offsetHeight);
   $('stage').style.transform = `scale(${SCALE})`;
 }
-window.addEventListener('resize', fit);
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(applyMode, 80); });
 
 function showDialog(title, html, buttons) {
   buttons = buttons || [{ label: '확인' }];
@@ -324,17 +367,19 @@ function switchGame(g) {
   $('mine-panel').style.display = sol ? 'none' : '';
   $('win-title').textContent = '클래식 게임 모음 — ' + (sol ? '솔리테어' : '지뢰찾기');
   $('task-win').textContent = sol ? '솔리테어' : '지뢰찾기';
-  document.querySelectorAll('.tab').forEach((t) => {
+  document.body.classList.toggle('mines', !sol);
+  document.querySelectorAll('.tab, .mtab').forEach((t) => {
     const on = t.dataset.game === g;
     t.classList.toggle('on', on);
     t.classList.toggle('sunken', on);
     t.classList.toggle('raised', !on);
+    if (t.classList.contains('mtab')) t.classList.toggle('on', on);
     t.setAttribute('aria-selected', on);
   });
   document.querySelectorAll('.icon').forEach((i) => i.classList.toggle('sel', i.dataset.game === g));
-  if (sol) renderSol();
-  updateStatus();
   fit();
+  if (sol) renderSol(); else sizeMines();
+  updateStatus();
 }
 function newGame() { if (game === 'solitaire') newSolitaire(); else newMines(); }
 function updateStatus() {
@@ -348,8 +393,33 @@ function updateStatus() {
   }
 }
 
-document.querySelectorAll('.tab, .icon').forEach((el) => el.addEventListener('click', () => switchGame(el.dataset.game)));
+document.querySelectorAll('.tab, .mtab, .icon').forEach((el) => el.addEventListener('click', () => switchGame(el.dataset.game)));
 $('btn-new').addEventListener('click', newGame);
+$('m-new').addEventListener('click', newGame);
+$('m-opt').addEventListener('click', showOptions);
+let flagMode = false;
+$('m-flag').addEventListener('click', () => {
+  flagMode = !flagMode;
+  $('m-flag').setAttribute('aria-pressed', String(flagMode));
+});
+function showOptions() {
+  const mark = (on, label) => (on ? '✓ ' : '') + label;
+  if (game === 'solitaire') {
+    showDialog('솔리테어 옵션', `카드를 몇 장씩 넘길지 고르세요. 바꾸면 새 게임이 시작됩니다.<br>지금: ${S.draw}장씩`, [
+      { label: mark(S.draw === 1, '1장씩'), act: () => setDraw(1) },
+      { label: mark(S.draw === 3, '3장씩'), act: () => setDraw(3) },
+      { label: '게임 방법', act: showHelp },
+      { label: '닫기' },
+    ]);
+  } else {
+    const best = Object.keys(LEVELS).map((k) => `${LEVELS[k].name} ${load('ms-best-' + k) ? load('ms-best-' + k) + '초' : '—'}`).join(' · ');
+    showDialog('지뢰찾기 옵션', `난이도를 고르면 새 게임이 시작됩니다.<br>최고 기록: ${best}`, [
+      ...Object.keys(LEVELS).map((k) => ({ label: mark(M.level === k, LEVELS[k].name), act: () => setLevel(k) })),
+      { label: '게임 방법', act: showHelp },
+      { label: '닫기' },
+    ]);
+  }
+}
 $('btn-min').addEventListener('click', () => { $('win').classList.add('hidden'); $('task-win').classList.replace('sunken', 'raised'); });
 $('btn-close').addEventListener('click', () => { $('win').classList.add('hidden'); $('task-win').classList.replace('sunken', 'raised'); });
 $('task-win').addEventListener('click', () => {
@@ -372,7 +442,7 @@ document.addEventListener('keydown', (e) => {
    ========================================================= */
 const SUITS = ['♠', '♥', '♣', '♦'];
 const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const CW = 71, CH = 96, TOP = 20, TAB_Y = 140, COL_GAP = 28;
+let CW = 71, CH = 96, TOP = 20, TAB_Y = 140, COL_GAP = 28;
 const S = {
   stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []],
   score: 0, time: 0, timer: null, started: false, won: false,
@@ -422,8 +492,28 @@ function setDraw(n) {
   newSolitaire();
 }
 
+function layoutSol() {
+  if (!MOBILE) {
+    CW = 71; CH = 96; TOP = 20; TAB_Y = 140; COL_GAP = 28;
+    board.style.fontSize = '14px';
+    return;
+  }
+  const bw = board.clientWidth, bh = board.clientHeight;
+  COL_GAP = Math.max(4, Math.round(bw * 0.015));
+  const byWidth = (bw - 2 * COL_GAP - 6 * COL_GAP) / 7;
+  const byHeight = bh / 3.4 / 1.36;
+  CW = Math.floor(Math.min(byWidth, byHeight, 110));
+  CH = Math.round(CW * 1.36);
+  TOP = COL_GAP * 2;
+  TAB_Y = TOP + CH + COL_GAP * 3;
+  board.style.fontSize = Math.max(10, Math.round(CW * 0.26)) + 'px';
+}
 function cardFaceHTML(c) {
   const r = RANKS[c.rank], s = SUITS[c.suit];
+  if (MOBILE) {
+    const mid = c.rank > 10 ? `<span class="c-mid face">${r}</span>` : `<span class="c-mid">${s}</span>`;
+    return `<span class="c-tl">${r}${s}</span>${mid}`;
+  }
   const mid = c.rank > 10 ? `<span class="c-mid face">${r}${s}</span>` : `<span class="c-mid">${s}</span>`;
   return `<span class="c-tl">${r}<br>${s}</span>${mid}<span class="c-br">${r}<br>${s}</span>`;
 }
@@ -436,6 +526,8 @@ function addCard(c, x, y, ref) {
   }
   el.style.left = x + 'px';
   el.style.top = y + 'px';
+  el.style.width = CW + 'px';
+  el.style.height = CH + 'px';
   el._ref = ref;
   c.x = x; c.y = y; c.el = el;
   board.appendChild(el);
@@ -445,6 +537,8 @@ function addSlot(x, y, text, role) {
   el.className = 'slot' + (role === 'stock' ? ' stock' : '');
   el.style.left = x + 'px';
   el.style.top = y + 'px';
+  el.style.width = CW + 'px';
+  el.style.height = CH + 'px';
   el.textContent = text;
   if (role) el.dataset.role = role;
   board.appendChild(el);
@@ -452,6 +546,7 @@ function addSlot(x, y, text, role) {
 
 function renderSol() {
   if (!board.clientWidth) return;
+  layoutSol();
   board.innerHTML = '';
   const bh = board.clientHeight;
 
@@ -463,7 +558,7 @@ function renderSol() {
   const wl = S.waste.length;
   const start = Math.max(0, wl - 3);
   for (let i = Math.max(0, wl - 4); i < wl; i++) {
-    const off = S.draw === 3 && i >= start ? (i - start) * 16 : 0;
+    const off = S.draw === 3 && i >= start ? (i - start) * Math.round(CW * 0.22) : 0;
     addCard(S.waste[i], colX(1) + off, TOP, { type: 'waste', ci: i });
   }
 
@@ -482,10 +577,10 @@ function renderSol() {
     const pile = S.tab[t];
     const downs = pile.filter((c) => !c.up).length;
     const ups = pile.length - downs;
-    let dOff = 12, uOff = 24;
+    let dOff = Math.round(CH * 0.125), uOff = Math.round(CH * 0.25);
     if (downs * dOff + Math.max(0, ups - 1) * uOff > avail) {
-      if (ups > 1) uOff = Math.max(10, (avail - downs * dOff) / (ups - 1));
-      if (downs * dOff + Math.max(0, ups - 1) * uOff > avail) dOff = 5;
+      if (ups > 1) uOff = Math.max(Math.round(CH * 0.1), (avail - downs * dOff) / (ups - 1));
+      if (downs * dOff + Math.max(0, ups - 1) * uOff > avail) dOff = Math.max(3, Math.round(CH * 0.05));
     }
     let y = TAB_Y;
     pile.forEach((c, i) => {
@@ -709,17 +804,15 @@ function newMines() {
   stopMineTimer();
   const L = LEVELS[M.level];
   M.rows = L.rows; M.cols = L.cols; M.mines = L.mines;
+  if (MOBILE && window.innerHeight > window.innerWidth && M.cols > M.rows) { M.rows = L.cols; M.cols = L.rows; }
   M.started = false; M.over = false; M.flags = 0; M.opened = 0; M.time = 0;
   gridEl.innerHTML = '';
-  gridEl.style.gridTemplateColumns = `repeat(${L.cols}, ${L.cs}px)`;
   M.grid = [];
-  for (let r = 0; r < L.rows; r++) {
+  for (let r = 0; r < M.rows; r++) {
     const row = [];
-    for (let c = 0; c < L.cols; c++) {
+    for (let c = 0; c < M.cols; c++) {
       const el = document.createElement('div');
       el.className = 'cell raised';
-      el.style.width = el.style.height = L.cs + 'px';
-      el.style.fontSize = Math.round(L.cs * 0.55) + 'px';
       el.dataset.r = r; el.dataset.c = c;
       gridEl.appendChild(el);
       row.push({ r, c, mine: false, n: 0, open: false, flag: false, el });
@@ -730,6 +823,25 @@ function newMines() {
   setFace('smile');
   updateLCD();
   fit();
+  sizeMines();
+}
+function sizeMines() {
+  if (!M.grid.length) return;
+  let cs = LEVELS[M.level].cs;
+  if (MOBILE) {
+    const area = $('mine-area');
+    if (!area.clientWidth) return;
+    const head = document.querySelector('.ms-head').offsetHeight;
+    const availW = area.clientWidth - 12 - 12 - 6 - 4;
+    const availH = area.clientHeight - 12 - 12 - 6 - head - 6 - 4;
+    cs = Math.max(12, Math.floor(Math.min(availW / M.cols, availH / M.rows, 44)));
+  }
+  gridEl.style.gridTemplateColumns = `repeat(${M.cols}, ${cs}px)`;
+  const fs = Math.round(cs * 0.55) + 'px';
+  for (const row of M.grid) for (const cell of row) {
+    cell.el.style.width = cell.el.style.height = cs + 'px';
+    cell.el.style.fontSize = fs;
+  }
 }
 function setLevel(k) {
   M.level = k; save('ms-level', k);
@@ -861,7 +973,7 @@ gridEl.addEventListener('pointerup', (e) => {
   const fired = lpFired;
   clearPress();
   if (fired || target !== cell) return;
-  if (cell.open) chord(cell); else reveal(cell);
+  if (cell.open) chord(cell); else if (flagMode && MOBILE) toggleFlag(cell); else reveal(cell);
 });
 gridEl.addEventListener('pointerleave', () => { if (pressed) clearPress(); });
 gridEl.addEventListener('pointercancel', () => { if (pressed) clearPress(); });
@@ -870,6 +982,8 @@ gridEl.addEventListener('pointercancel', () => { if (pressed) clearPress(); });
    시작
    ========================================================= */
 const startGame = /mine/i.test(location.hash + location.search) ? 'minesweeper' : 'solitaire';
+MOBILE = mobileQuery.matches;
+document.body.classList.toggle('mobile', MOBILE);
 renderBest();
 switchGame('solitaire');
 newSolitaire();
