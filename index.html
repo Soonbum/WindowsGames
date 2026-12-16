@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>클래식 게임 모음 — 솔리테어 · 지뢰찾기</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: Tahoma, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 13px; color: #000; background: #008080;
+    overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- Win98 입체 테두리 ---------- */
+  .raised { box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; }
+  .sunken { box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080; }
+  .btn { background: #c0c0c0; border: 0; font-size: 13px; cursor: pointer; }
+  .btn.raised:active { box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080; }
+
+  /* ---------- 바탕화면 ---------- */
+  #desktop { position: fixed; inset: 0 0 36px 0; display: flex; justify-content: center; align-items: flex-start; padding-top: 24px; }
+  #icons { position: absolute; top: 20px; left: 20px; display: flex; flex-direction: column; gap: 20px; }
+  .icon { background: transparent; border: 0; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; min-height: 44px; cursor: pointer; padding: 4px; }
+  .icon span { font-size: 12px; text-shadow: 1px 1px 0 #000; padding: 1px 2px; }
+  .icon:focus-visible span, .icon.sel span { background: #000080; text-shadow: none; outline: 1px dotted #fff; }
+  #stage { transform-origin: top center; }
+
+  /* ---------- 창 ---------- */
+  #win { width: 960px; background: #c0c0c0; padding: 4px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; position: relative; }
+  #win.hidden { display: none; }
+  .titlebar { background: #000080; color: #fff; height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 8px; font-weight: 700; }
+  .titlebar .tb-btns { display: flex; gap: 2px; }
+  .titlebar .tb-btns button { width: 20px; height: 18px; padding: 0; font-size: 11px; line-height: 1; }
+  .menubar { display: flex; gap: 2px; height: 24px; align-items: center; position: relative; }
+  .menu-btn { padding: 2px 10px; background: transparent; border: 0; cursor: pointer; }
+  .menu-btn.open { background: #000080; color: #fff; }
+  .dropdown { position: absolute; top: 24px; z-index: 60; background: #c0c0c0; min-width: 220px; padding: 3px; }
+  .dropdown button { display: flex; justify-content: space-between; gap: 24px; width: 100%; padding: 5px 12px 5px 24px; text-align: left; background: none; border: 0; cursor: pointer; position: relative; }
+  .dropdown button:hover, .dropdown button:focus-visible { background: #000080; color: #fff; outline: none; }
+  .dropdown button.checked::before { content: "✓"; position: absolute; left: 8px; }
+  .dropdown hr { border: 0; border-top: 1px solid #808080; border-bottom: 1px solid #fff; margin: 3px 2px; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 6px; border-top: 1px solid #808080; }
+  .tabs { display: flex; gap: 4px; }
+  .tab { padding: 0 18px; min-height: 44px; min-width: 120px; }
+  .tab.on { font-weight: 700; background: #d6d6d6; }
+  .statusbar { display: flex; gap: 2px; font-size: 12px; }
+  .statusbar div { padding: 4px 8px; }
+
+  /* ---------- 솔리테어 ---------- */
+  #sol-board { position: relative; height: 470px; background: #008000; overflow: hidden; touch-action: none; }
+  .card { position: absolute; width: 71px; height: 96px; box-sizing: border-box; background: #fff; border: 1px solid #000; border-radius: 4px; font-weight: 700; cursor: pointer; }
+  .card.back { background: #000080 repeating-linear-gradient(45deg, #2020b0 0 3px, #000080 3px 7px); }
+  .card.red { color: #c00000; }
+  .card.dragging { box-shadow: 3px 5px 8px rgba(0,0,0,.45); }
+  .c-tl, .c-br { position: absolute; font-size: 14px; line-height: 1.05; text-align: center; }
+  .c-tl { top: 4px; left: 5px; }
+  .c-br { bottom: 4px; right: 5px; transform: rotate(180deg); }
+  .c-mid { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .c-mid.face { font-size: 26px; }
+  .slot { position: absolute; width: 71px; height: 96px; box-sizing: border-box; border: 2px solid #3cb43c; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 30px; color: #3cb43c; }
+  .slot.stock { cursor: pointer; }
+
+  /* ---------- 지뢰찾기 ---------- */
+  #mine-area { height: 470px; background: #c0c0c0; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 28px; }
+  .ms-box { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .ms-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+  .lcd { background: #000; color: #ff2a00; font: 700 26px "Courier New", monospace; padding: 2px 6px; letter-spacing: 2px; min-width: 3ch; text-align: center; }
+  #face { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; }
+  #grid { padding: 3px; display: grid; touch-action: none; }
+  .cell { box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-weight: 700; background: #c0c0c0; cursor: default; }
+  .cell.open, .cell.pressed { border-left: 1px solid #808080; border-top: 1px solid #808080; box-shadow: none; }
+  .cell.boom { background: #ff0000; }
+  .n1 { color: #0000ff; } .n2 { color: #007b00; } .n3 { color: #ff0000; } .n4 { color: #00007b; }
+  .n5 { color: #7b0000; } .n6 { color: #007b7b; } .n7 { color: #000; } .n8 { color: #7b7b7b; }
+  .side { display: flex; flex-direction: column; gap: 14px; width: 220px; }
+  fieldset { border: 1px solid #808080; box-shadow: 1px 1px #fff; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  legend { padding: 0 4px; }
+  .side label { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 24px; }
+  .best-row { display: flex; justify-content: space-between; }
+  .hint { margin: 0; color: #333; line-height: 1.5; }
+
+  /* ---------- 대화상자 ---------- */
+  #dialog-back { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 100; }
+  #dialog-back.show { display: flex; }
+  .dialog { background: #c0c0c0; padding: 3px; min-width: 300px; max-width: 460px; }
+  .dialog .body { padding: 16px 16px 8px; line-height: 1.6; }
+  .dialog .actions { display: flex; justify-content: center; gap: 8px; padding: 8px 16px 14px; }
+  .dialog .actions button { min-width: 88px; min-height: 30px; }
+
+  /* ---------- 작업 표시줄 ---------- */
+  #taskbar { position: fixed; left: 0; right: 0; bottom: 0; height: 36px; background: #c0c0c0; display: flex; align-items: center; gap: 6px; padding: 0 4px; box-sizing: border-box; }
+  #start { height: 28px; padding: 0 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  #task-win { height: 28px; padding: 0 12px; min-width: 180px; text-align: left; }
+  #clock { margin-left: auto; height: 26px; padding: 0 12px; display: flex; align-items: center; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div id="desktop">
+  <div id="icons">
+    <button class="icon" data-game="solitaire" aria-label="솔리테어 열기">
+      <svg width="36" height="40" viewBox="0 0 36 40" aria-hidden="true"><rect x="9" y="1" width="24" height="34" rx="3" fill="#000080" stroke="#000"/><rect x="2" y="5" width="24" height="34" rx="3" fill="#fff" stroke="#000"/><path d="M14 13c-4 5-7 7-7 10a3 3 0 0 0 6 1l-1 4h4l-1-4a3 3 0 0 0 6-1c0-3-3-5-7-10z" fill="#000"/></svg>
+      <span>솔리테어</span>
+    </button>
+    <button class="icon" data-game="minesweeper" aria-label="지뢰찾기 열기">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><g stroke="#000" stroke-width="3"><line x1="18" y1="3" x2="18" y2="33"/><line x1="3" y1="18" x2="33" y2="18"/><line x1="7" y1="7" x2="29" y2="29"/><line x1="29" y1="7" x2="7" y2="29"/></g><circle cx="18" cy="18" r="10" fill="#000"/><rect x="13" y="13" width="4" height="4" fill="#fff"/></svg>
+      <span>지뢰찾기</span>
+    </button>
+  </div>
+
+  <div id="stage">
+    <div id="win" class="raised" role="application" aria-label="클래식 게임 모음">
+      <div class="titlebar">
+        <span id="win-title">클래식 게임 모음 — 솔리테어</span>
+        <div class="tb-btns">
+          <button class="btn raised" id="btn-min" aria-label="최소화">_</button>
+          <button class="btn raised" aria-label="최대화" disabled>□</button>
+          <button class="btn raised" id="btn-close" aria-label="닫기" style="margin-left:2px">✕</button>
+        </div>
+      </div>
+
+      <div class="menubar" id="menubar">
+        <button class="menu-btn" data-menu="game"><u>게</u>임(G)</button>
+        <button class="menu-btn" data-menu="options"><u>옵</u>션(O)</button>
+        <button class="menu-btn" data-menu="help"><u>도</u>움말(H)</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="btn tab" role="tab" data-game="solitaire">솔리테어</button>
+          <button class="btn tab" role="tab" data-game="minesweeper">지뢰찾기</button>
+        </div>
+        <button class="btn raised" id="btn-new" style="padding:0 16px;min-height:44px">새 게임 (F2)</button>
+      </div>
+
+      <!-- 솔리테어 -->
+      <div id="sol-panel" class="sunken" style="padding:2px">
+        <div id="sol-board"></div>
+      </div>
+
+      <!-- 지뢰찾기 -->
+      <div id="mine-panel" class="sunken" style="padding:2px;display:none">
+        <div id="mine-area">
+          <div class="ms-box raised">
+            <div class="ms-head sunken">
+              <span class="lcd" id="lcd-mines" aria-label="남은 지뢰">010</span>
+              <button class="btn raised" id="face" aria-label="새 게임"></button>
+              <span class="lcd" id="lcd-time" aria-label="경과 시간">000</span>
+            </div>
+            <div id="grid" class="sunken"></div>
+          </div>
+          <div class="side">
+            <fieldset>
+              <legend>난이도</legend>
+              <label><input type="radio" name="lv" value="b" checked> 초급 — 9×9, 지뢰 10개</label>
+              <label><input type="radio" name="lv" value="i"> 중급 — 16×16, 지뢰 40개</label>
+              <label><input type="radio" name="lv" value="e"> 고급 — 30×16, 지뢰 99개</label>
+            </fieldset>
+            <fieldset>
+              <legend>최고 기록</legend>
+              <div class="best-row"><span>초급</span><span id="best-b">—</span></div>
+              <div class="best-row"><span>중급</span><span id="best-i">—</span></div>
+              <div class="best-row"><span>고급</span><span id="best-e">—</span></div>
+            </fieldset>
+            <p class="hint">왼쪽 클릭: 칸 열기<br>오른쪽 클릭(길게 누르기): 깃발<br>열린 숫자 클릭: 주변 한 번에 열기</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="statusbar">
+        <div class="sunken" id="status1" style="flex:1">점수: 0</div>
+        <div class="sunken" id="status2" style="width:180px">시간: 0:00</div>
+      </div>
+
+      <div id="dialog-back">
+        <div class="dialog raised" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+          <div class="titlebar"><span id="dlg-title"></span></div>
+          <div class="body" id="dlg-body"></div>
+          <div class="actions" id="dlg-actions"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="taskbar" class="raised">
+  <button class="btn raised" id="start">
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6" height="6" fill="#e00000"/><rect x="9" y="1" width="6" height="6" fill="#00a000"/><rect x="1" y="9" width="6" height="6" fill="#0000e0"/><rect x="9" y="9" width="6" height="6" fill="#e0c000"/></svg>
+    시작
+  </button>
+  <button class="btn sunken" id="task-win">클래식 게임 모음</button>
+  <div class="sunken" id="clock"></div>
+</div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+let game = 'solitaire';
+let SCALE = 1;
+
+/* =========================================================
+   공통: 저장, 화면 맞춤, 대화상자, 메뉴, 시계
+   ========================================================= */
+function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+function save(key, v) { try { localStorage.setItem(key, v); } catch (e) { /* 저장 불가 환경 */ } }
+
+function fit() {
+  const win = $('win');
+  if (win.classList.contains('hidden')) return;
+  const availW = window.innerWidth - 16;
+  const availH = window.innerHeight - 36 - 32;
+  SCALE = Math.min(1, availW / win.offsetWidth, availH / win.offsetHeight);
+  $('stage').style.transform = `scale(${SCALE})`;
+}
+window.addEventListener('resize', fit);
+
+function showDialog(title, html, buttons) {
+  buttons = buttons || [{ label: '확인' }];
+  $('dlg-title').textContent = title;
+  $('dlg-body').innerHTML = html;
+  const box = $('dlg-actions');
+  box.innerHTML = '';
+  buttons.forEach((b, i) => {
+    const el = document.createElement('button');
+    el.className = 'btn raised';
+    el.textContent = b.label;
+    el.addEventListener('click', () => { closeDialog(); if (b.act) b.act(); });
+    box.appendChild(el);
+    if (i === 0) setTimeout(() => el.focus(), 0);
+  });
+  $('dialog-back').classList.add('show');
+}
+function closeDialog() { $('dialog-back').classList.remove('show'); }
+function dialogOpen() { return $('dialog-back').classList.contains('show'); }
+
+const MENUS = {
+  game: () => [
+    { label: '새 게임', key: 'F2', act: newGame },
+    '-',
+    { label: '솔리테어', checked: game === 'solitaire', act: () => switchGame('solitaire') },
+    { label: '지뢰찾기', checked: game === 'minesweeper', act: () => switchGame('minesweeper') },
+  ],
+  options: () => game === 'solitaire'
+    ? [
+        { label: '카드 1장씩 넘기기', checked: S.draw === 1, act: () => setDraw(1) },
+        { label: '카드 3장씩 넘기기', checked: S.draw === 3, act: () => setDraw(3) },
+      ]
+    : Object.keys(LEVELS).map((k) => ({
+        label: `${LEVELS[k].name} (${LEVELS[k].cols}×${LEVELS[k].rows}, 지뢰 ${LEVELS[k].mines}개)`,
+        checked: M.level === k, act: () => setLevel(k),
+      })),
+  help: () => [
+    { label: '게임 방법', act: showHelp },
+    { label: '정보', act: () => showDialog('정보', '클래식 게임 모음<br>윈도우 기본 내장 게임을 웹으로 다시 만든 버전입니다.') },
+  ],
+};
+let openMenuName = null;
+function closeMenu() {
+  const d = document.querySelector('.dropdown');
+  if (d) d.remove();
+  document.querySelectorAll('.menu-btn').forEach((b) => b.classList.remove('open'));
+  openMenuName = null;
+}
+function openMenu(name, btn) {
+  closeMenu();
+  openMenuName = name;
+  btn.classList.add('open');
+  const dd = document.createElement('div');
+  dd.className = 'dropdown raised';
+  dd.style.left = btn.offsetLeft + 'px';
+  MENUS[name]().forEach((it) => {
+    if (it === '-') { dd.appendChild(document.createElement('hr')); return; }
+    const b = document.createElement('button');
+    if (it.checked) b.classList.add('checked');
+    b.innerHTML = `<span>${it.label}</span><span>${it.key || ''}</span>`;
+    b.addEventListener('click', () => { closeMenu(); it.act(); });
+    dd.appendChild(b);
+  });
+  $('menubar').appendChild(dd);
+}
+document.querySelectorAll('.menu-btn').forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (openMenuName === btn.dataset.menu) closeMenu(); else openMenu(btn.dataset.menu, btn);
+  });
+  btn.addEventListener('mouseenter', () => { if (openMenuName && openMenuName !== btn.dataset.menu) openMenu(btn.dataset.menu, btn); });
+});
+document.addEventListener('pointerdown', (e) => { if (openMenuName && !e.target.closest('.dropdown, .menu-btn')) closeMenu(); });
+
+function tickClock() {
+  const d = new Date();
+  const h = d.getHours();
+  $('clock').textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+tickClock(); setInterval(tickClock, 10000);
+
+function showHelp() {
+  if (game === 'solitaire') {
+    showDialog('솔리테어 게임 방법',
+      '목표: 52장을 무늬별로 A부터 K까지 오른쪽 위 네 칸에 쌓습니다.<br>' +
+      '• 아래 일곱 줄에는 빨강·검정을 번갈아 한 단계 낮은 숫자를 얹습니다.<br>' +
+      '• 빈 줄에는 K만 놓을 수 있습니다.<br>' +
+      '• 왼쪽 위 덱을 누르면 카드를 넘깁니다.<br>' +
+      '• 카드를 두 번 누르면 맞는 칸으로 자동으로 올라갑니다.<br>' +
+      '• 판의 빈 곳을 오른쪽 클릭하면 올릴 수 있는 카드를 모두 올립니다.');
+  } else {
+    showDialog('지뢰찾기 게임 방법',
+      '목표: 지뢰가 없는 칸을 모두 엽니다.<br>' +
+      '• 숫자는 주변 8칸에 있는 지뢰 수입니다.<br>' +
+      '• 오른쪽 클릭(터치는 길게 누르기)으로 깃발을 꽂습니다.<br>' +
+      '• 깃발 수가 맞는 숫자를 누르면 주변 칸을 한 번에 엽니다.<br>' +
+      '• 첫 클릭한 칸과 그 주변에는 지뢰가 없습니다.');
+  }
+}
+
+/* 게임 전환 */
+function switchGame(g) {
+  game = g;
+  const sol = g === 'solitaire';
+  $('win').classList.remove('hidden');
+  $('sol-panel').style.display = sol ? '' : 'none';
+  $('mine-panel').style.display = sol ? 'none' : '';
+  $('win-title').textContent = '클래식 게임 모음 — ' + (sol ? '솔리테어' : '지뢰찾기');
+  $('task-win').textContent = sol ? '솔리테어' : '지뢰찾기';
+  document.querySelectorAll('.tab').forEach((t) => {
+    const on = t.dataset.game === g;
+    t.classList.toggle('on', on);
+    t.classList.toggle('sunken', on);
+    t.classList.toggle('raised', !on);
+    t.setAttribute('aria-selected', on);
+  });
+  document.querySelectorAll('.icon').forEach((i) => i.classList.toggle('sel', i.dataset.game === g));
+  if (sol) renderSol();
+  updateStatus();
+  fit();
+}
+function newGame() { if (game === 'solitaire') newSolitaire(); else newMines(); }
+function updateStatus() {
+  if (game === 'solitaire') {
+    $('status1').textContent = `점수: ${S.score}`;
+    $('status2').textContent = `시간: ${Math.floor(S.time / 60)}:${String(S.time % 60).padStart(2, '0')}`;
+  } else {
+    const L = LEVELS[M.level];
+    $('status1').textContent = `남은 지뢰: ${L.mines - M.flags}`;
+    $('status2').textContent = `${L.name} · ${L.cols}×${L.rows}`;
+  }
+}
+
+document.querySelectorAll('.tab, .icon').forEach((el) => el.addEventListener('click', () => switchGame(el.dataset.game)));
+$('btn-new').addEventListener('click', newGame);
+$('btn-min').addEventListener('click', () => { $('win').classList.add('hidden'); $('task-win').classList.replace('sunken', 'raised'); });
+$('btn-close').addEventListener('click', () => { $('win').classList.add('hidden'); $('task-win').classList.replace('sunken', 'raised'); });
+$('task-win').addEventListener('click', () => {
+  const win = $('win');
+  if (win.classList.contains('hidden')) { win.classList.remove('hidden'); $('task-win').classList.replace('raised', 'sunken'); switchGame(game); }
+  else { win.classList.add('hidden'); $('task-win').classList.replace('sunken', 'raised'); }
+});
+$('start').addEventListener('click', () => showDialog('시작', '이 컴퓨터에는 게임 두 개만 설치되어 있습니다.', [
+  { label: '솔리테어', act: () => switchGame('solitaire') },
+  { label: '지뢰찾기', act: () => switchGame('minesweeper') },
+  { label: '닫기' },
+]));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeMenu(); if (dialogOpen()) closeDialog(); }
+  if (e.key === 'F2') { e.preventDefault(); if (!dialogOpen()) newGame(); }
+});
+
+/* =========================================================
+   솔리테어 (클론다이크)
+   ========================================================= */
+const SUITS = ['♠', '♥', '♣', '♦'];
+const RANKS = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const CW = 71, CH = 96, TOP = 20, TAB_Y = 140, COL_GAP = 28;
+const S = {
+  stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []],
+  score: 0, time: 0, timer: null, started: false, won: false,
+  draw: Number(load('sol-draw')) === 3 ? 3 : 1,
+};
+const isRed = (c) => c.suit % 2 === 1;
+const board = $('sol-board');
+
+function colX(i) {
+  const total = 7 * CW + 6 * COL_GAP;
+  return Math.round((board.clientWidth - total) / 2) + i * (CW + COL_GAP);
+}
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function stopSolTimer() { clearInterval(S.timer); S.timer = null; }
+function startSolTimer() {
+  if (S.started) return;
+  S.started = true;
+  S.timer = setInterval(() => {
+    S.time++;
+    if (S.time % 10 === 0) S.score = Math.max(0, S.score - 2);
+    if (game === 'solitaire') updateStatus();
+  }, 1000);
+}
+function addScore(n) { S.score = Math.max(0, S.score + n); }
+
+function newSolitaire() {
+  stopSolTimer();
+  const deck = [];
+  for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) deck.push({ suit: s, rank: r, up: false });
+  shuffle(deck);
+  S.tab = [[], [], [], [], [], [], []];
+  S.found = [[], [], [], []];
+  S.waste = [];
+  for (let c = 0; c < 7; c++) {
+    for (let k = 0; k <= c; k++) { const card = deck.pop(); card.up = k === c; S.tab[c].push(card); }
+  }
+  S.stock = deck;
+  S.score = 0; S.time = 0; S.started = false; S.won = false;
+  renderSol();
+  updateStatus();
+}
+function setDraw(n) {
+  S.draw = n; save('sol-draw', String(n));
+  newSolitaire();
+}
+
+function cardFaceHTML(c) {
+  const r = RANKS[c.rank], s = SUITS[c.suit];
+  const mid = c.rank > 10 ? `<span class="c-mid face">${r}${s}</span>` : `<span class="c-mid">${s}</span>`;
+  return `<span class="c-tl">${r}<br>${s}</span>${mid}<span class="c-br">${r}<br>${s}</span>`;
+}
+function addCard(c, x, y, ref) {
+  const el = document.createElement('div');
+  el.className = 'card' + (c.up ? (isRed(c) ? ' red' : '') : ' back');
+  if (c.up) {
+    el.innerHTML = cardFaceHTML(c);
+    el.setAttribute('aria-label', `${SUITS[c.suit]} ${RANKS[c.rank]}`);
+  }
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el._ref = ref;
+  c.x = x; c.y = y; c.el = el;
+  board.appendChild(el);
+}
+function addSlot(x, y, text, role) {
+  const el = document.createElement('div');
+  el.className = 'slot' + (role === 'stock' ? ' stock' : '');
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  el.textContent = text;
+  if (role) el.dataset.role = role;
+  board.appendChild(el);
+}
+
+function renderSol() {
+  if (!board.clientWidth) return;
+  board.innerHTML = '';
+  const bh = board.clientHeight;
+
+  // 덱
+  addSlot(colX(0), TOP, S.stock.length ? '' : (S.waste.length ? '↻' : ''), 'stock');
+  if (S.stock.length) addCard(S.stock[S.stock.length - 1], colX(0), TOP, { type: 'stock' });
+
+  // 넘긴 카드 (3장 모드는 부채꼴)
+  const wl = S.waste.length;
+  const start = Math.max(0, wl - 3);
+  for (let i = Math.max(0, wl - 4); i < wl; i++) {
+    const off = S.draw === 3 && i >= start ? (i - start) * 16 : 0;
+    addCard(S.waste[i], colX(1) + off, TOP, { type: 'waste', ci: i });
+  }
+
+  // 모으는 칸
+  for (let f = 0; f < 4; f++) {
+    addSlot(colX(3 + f), TOP, SUITS[f]);
+    const p = S.found[f];
+    for (let i = Math.max(0, p.length - 2); i < p.length; i++) addCard(p[i], colX(3 + f), TOP, { type: 'found', pi: f, ci: i });
+  }
+
+  // 일곱 줄
+  const avail = bh - TAB_Y - CH - 10;
+  for (let t = 0; t < 7; t++) {
+    const x = colX(t);
+    addSlot(x, TAB_Y, '');
+    const pile = S.tab[t];
+    const downs = pile.filter((c) => !c.up).length;
+    const ups = pile.length - downs;
+    let dOff = 12, uOff = 24;
+    if (downs * dOff + Math.max(0, ups - 1) * uOff > avail) {
+      if (ups > 1) uOff = Math.max(10, (avail - downs * dOff) / (ups - 1));
+      if (downs * dOff + Math.max(0, ups - 1) * uOff > avail) dOff = 5;
+    }
+    let y = TAB_Y;
+    pile.forEach((c, i) => {
+      addCard(c, x, y, { type: 'tab', pi: t, ci: i });
+      y += c.up ? uOff : dOff;
+    });
+  }
+}
+
+function pileOf(ref) {
+  if (ref.type === 'tab') return S.tab[ref.pi];
+  if (ref.type === 'waste') return S.waste;
+  if (ref.type === 'found') return S.found[ref.pi];
+  return S.stock;
+}
+function canMove(src, dstType, di) {
+  if (dstType === src.type && di === src.pi) return false;
+  const cards = pileOf(src).slice(src.ci);
+  const first = cards[0];
+  if (!first || !first.up) return false;
+  if (dstType === 'found') {
+    if (cards.length !== 1) return false;
+    const f = S.found[di];
+    const top = f[f.length - 1];
+    return top ? top.suit === first.suit && top.rank + 1 === first.rank : first.rank === 1;
+  }
+  const t = S.tab[di];
+  const top = t[t.length - 1];
+  return top ? top.up && isRed(top) !== isRed(first) && top.rank === first.rank + 1 : first.rank === 13;
+}
+function doMove(src, dstType, di) {
+  const moved = pileOf(src).splice(src.ci);
+  (dstType === 'found' ? S.found[di] : S.tab[di]).push(...moved);
+  if (src.type === 'waste' && dstType === 'tab') addScore(5);
+  if (dstType === 'found' && src.type !== 'found') addScore(10);
+  if (src.type === 'found' && dstType === 'tab') addScore(-15);
+  if (src.type === 'tab') {
+    const t = S.tab[src.pi];
+    const top = t[t.length - 1];
+    if (top && !top.up) { top.up = true; addScore(5); }
+  }
+  startSolTimer();
+}
+function tryMove(src, dstType, di) {
+  if (!canMove(src, dstType, di)) return false;
+  doMove(src, dstType, di);
+  renderSol(); updateStatus(); checkSolWin();
+  return true;
+}
+function autoFound(ref) {
+  for (let f = 0; f < 4; f++) if (tryMove(ref, 'found', f)) return true;
+  return false;
+}
+function autoAll() {
+  let moved = true;
+  while (moved) {
+    moved = false;
+    const srcs = [];
+    if (S.waste.length) srcs.push({ type: 'waste', ci: S.waste.length - 1 });
+    S.tab.forEach((t, i) => { if (t.length) srcs.push({ type: 'tab', pi: i, ci: t.length - 1 }); });
+    for (const src of srcs) {
+      for (let f = 0; f < 4; f++) {
+        if (canMove(src, 'found', f)) { doMove(src, 'found', f); moved = true; break; }
+      }
+      if (moved) break;
+    }
+  }
+  renderSol(); updateStatus(); checkSolWin();
+}
+function drawStock() {
+  if (S.won) return;
+  if (S.stock.length) {
+    for (let k = 0; k < S.draw && S.stock.length; k++) {
+      const c = S.stock.pop(); c.up = true; S.waste.push(c);
+    }
+  } else if (S.waste.length) {
+    S.stock = S.waste.reverse();
+    S.stock.forEach((c) => { c.up = false; });
+    S.waste = [];
+    if (S.draw === 1) addScore(-100);
+  } else return;
+  startSolTimer();
+  renderSol(); updateStatus();
+}
+function checkSolWin() {
+  if (S.won || S.found.reduce((n, f) => n + f.length, 0) !== 52) return;
+  S.won = true;
+  stopSolTimer();
+  const bonus = S.time > 30 ? Math.round(700000 / S.time) : 0;
+  S.score += bonus;
+  updateStatus();
+  const best = Number(load('sol-best') || 0);
+  if (S.score > best) save('sol-best', String(S.score));
+  setTimeout(() => showDialog('솔리테어',
+    `축하합니다! 모든 카드를 정리했습니다.<br>점수 ${S.score}점 (시간 보너스 ${bonus}점)<br>최고 점수 ${Math.max(best, S.score)}점`,
+    [{ label: '새 게임', act: newSolitaire }, { label: '닫기' }]), 250);
+}
+
+/* 끌어서 놓기 */
+let drag = null;
+let lastClick = { card: null, t: 0 };
+function boardPoint(e) {
+  const r = board.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / SCALE, y: (e.clientY - r.top) / SCALE };
+}
+board.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || S.won || dialogOpen()) return;
+  const el = e.target.closest('.card, .slot');
+  if (!el) return;
+  if (el.dataset.role === 'stock' || (el._ref && el._ref.type === 'stock')) { drawStock(); return; }
+  const ref = el._ref;
+  if (!ref) return;
+  let cards;
+  if (ref.type === 'tab') {
+    const c = S.tab[ref.pi][ref.ci];
+    if (!c.up) return;
+    cards = S.tab[ref.pi].slice(ref.ci);
+  } else {
+    const p = pileOf(ref);
+    if (ref.ci !== p.length - 1) return;
+    cards = [p[ref.ci]];
+  }
+  const pt = boardPoint(e);
+  drag = { ref, cards, sx: pt.x, sy: pt.y, moved: false };
+  board.setPointerCapture(e.pointerId);
+  cards.forEach((c, i) => { c.el.style.zIndex = 1000 + i; });
+  e.preventDefault();
+});
+board.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const pt = boardPoint(e);
+  const dx = pt.x - drag.sx, dy = pt.y - drag.sy;
+  if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+  drag.moved = true;
+  drag.cards.forEach((c) => {
+    c.el.style.left = (c.x + dx) + 'px';
+    c.el.style.top = (c.y + dy) + 'px';
+    c.el.classList.add('dragging');
+  });
+});
+board.addEventListener('pointerup', (e) => {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (!d.moved) {
+    const clicked = d.cards[0];
+    const now = Date.now();
+    if (d.cards.length === 1 && lastClick.card === clicked && now - lastClick.t < 450) {
+      lastClick = { card: null, t: 0 };
+      if (!autoFound(d.ref)) renderSol();
+    } else {
+      lastClick = { card: clicked, t: now };
+      renderSol();
+    }
+    return;
+  }
+  const pt = boardPoint(e);
+  const cx = d.cards[0].x + (pt.x - d.sx) + CW / 2;
+  const cy = d.cards[0].y + (pt.y - d.sy) + CH / 2;
+  let done = false;
+  if (d.cards.length === 1 && cy < TAB_Y - 10) {
+    for (let f = 0; f < 4 && !done; f++) {
+      const x = colX(3 + f);
+      if (cx > x - COL_GAP / 2 && cx < x + CW + COL_GAP / 2) done = tryMove(d.ref, 'found', f);
+    }
+  }
+  if (!done && cy >= TAB_Y - 30) {
+    for (let t = 0; t < 7 && !done; t++) {
+      const x = colX(t);
+      if (cx > x - COL_GAP / 2 && cx < x + CW + COL_GAP / 2) done = tryMove(d.ref, 'tab', t);
+    }
+  }
+  if (!done) renderSol();
+});
+board.addEventListener('pointercancel', () => { drag = null; renderSol(); });
+board.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!S.won) autoAll(); });
+
+/* =========================================================
+   지뢰찾기
+   ========================================================= */
+const LEVELS = {
+  b: { name: '초급', rows: 9, cols: 9, mines: 10, cs: 30 },
+  i: { name: '중급', rows: 16, cols: 16, mines: 40, cs: 24 },
+  e: { name: '고급', rows: 16, cols: 30, mines: 99, cs: 22 },
+};
+const M = { level: LEVELS[load('ms-level')] ? load('ms-level') : 'b', grid: [], rows: 0, cols: 0, mines: 0,
+  started: false, over: false, flags: 0, opened: 0, time: 0, timer: null };
+const gridEl = $('grid');
+
+const FACES = {
+  smile: '<path d="M7.5 15.5q5.5 5 11 0" fill="none" stroke="#000" stroke-width="1.6"/><rect x="8" y="8" width="3" height="3"/><rect x="15" y="8" width="3" height="3"/>',
+  oh: '<rect x="8" y="8" width="3" height="3"/><rect x="15" y="8" width="3" height="3"/><circle cx="13" cy="17" r="2.6" fill="none" stroke="#000" stroke-width="1.6"/>',
+  dead: '<path d="M7.5 7.5l4 4m0-4l-4 4M14.5 7.5l4 4m0-4l-4 4" stroke="#000" stroke-width="1.4"/><path d="M8 19q5-5 10 0" fill="none" stroke="#000" stroke-width="1.6"/>',
+  cool: '<path d="M5 9h16v1.5l-2 2.5h-3l-2-2h-2l-2 2h-3l-2-2.5z" fill="#000"/><path d="M7.5 15.5q5.5 5 11 0" fill="none" stroke="#000" stroke-width="1.6"/>',
+};
+function setFace(kind) {
+  $('face').innerHTML = `<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#ffff00" stroke="#000"/>${FACES[kind]}</svg>`;
+}
+const FLAG_SVG = '<svg width="0.95em" height="1.05em" viewBox="0 0 16 18" aria-label="깃발"><path d="M8 2 2 5.5 8 9z" fill="#e00000"/><line x1="8" y1="2" x2="8" y2="14" stroke="#000" stroke-width="1.6"/><rect x="3" y="14" width="10" height="2.5"/></svg>';
+const MINE_SVG = '<svg width="1.2em" height="1.2em" viewBox="0 0 36 36" aria-label="지뢰"><g stroke="#000" stroke-width="3"><line x1="18" y1="3" x2="18" y2="33"/><line x1="3" y1="18" x2="33" y2="18"/><line x1="7" y1="7" x2="29" y2="29"/><line x1="29" y1="7" x2="7" y2="29"/></g><circle cx="18" cy="18" r="10" fill="#000"/><rect x="13" y="13" width="4" height="4" fill="#fff"/></svg>';
+const WRONG_SVG = MINE_SVG.replace('</svg>', '<path d="M5 5l26 26M31 5L5 31" stroke="#e00000" stroke-width="3.5"/></svg>');
+
+function fmt3(n) {
+  if (n < 0) return '-' + String(Math.min(99, -n)).padStart(2, '0');
+  return String(Math.min(999, n)).padStart(3, '0');
+}
+function updateLCD() {
+  $('lcd-mines').textContent = fmt3(M.mines - M.flags);
+  $('lcd-time').textContent = fmt3(M.time);
+  if (game === 'minesweeper') updateStatus();
+}
+function stopMineTimer() { clearInterval(M.timer); M.timer = null; }
+function renderBest() {
+  for (const k of Object.keys(LEVELS)) {
+    const v = load('ms-best-' + k);
+    $('best-' + k).textContent = v ? `${v}초` : '—';
+  }
+}
+
+function newMines() {
+  stopMineTimer();
+  const L = LEVELS[M.level];
+  M.rows = L.rows; M.cols = L.cols; M.mines = L.mines;
+  M.started = false; M.over = false; M.flags = 0; M.opened = 0; M.time = 0;
+  gridEl.innerHTML = '';
+  gridEl.style.gridTemplateColumns = `repeat(${L.cols}, ${L.cs}px)`;
+  M.grid = [];
+  for (let r = 0; r < L.rows; r++) {
+    const row = [];
+    for (let c = 0; c < L.cols; c++) {
+      const el = document.createElement('div');
+      el.className = 'cell raised';
+      el.style.width = el.style.height = L.cs + 'px';
+      el.style.fontSize = Math.round(L.cs * 0.55) + 'px';
+      el.dataset.r = r; el.dataset.c = c;
+      gridEl.appendChild(el);
+      row.push({ r, c, mine: false, n: 0, open: false, flag: false, el });
+    }
+    M.grid.push(row);
+  }
+  document.querySelectorAll('input[name="lv"]').forEach((i) => { i.checked = i.value === M.level; });
+  setFace('smile');
+  updateLCD();
+  fit();
+}
+function setLevel(k) {
+  M.level = k; save('ms-level', k);
+  newMines();
+}
+document.querySelectorAll('input[name="lv"]').forEach((i) => i.addEventListener('change', () => setLevel(i.value)));
+$('face').addEventListener('click', newMines);
+
+function neighbors(cell) {
+  const out = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (!dr && !dc) continue;
+    const r = cell.r + dr, c = cell.c + dc;
+    if (r >= 0 && r < M.rows && c >= 0 && c < M.cols) out.push(M.grid[r][c]);
+  }
+  return out;
+}
+function placeMines(safe) {
+  const banned = new Set([safe, ...neighbors(safe)]);
+  const pool = M.grid.flat().filter((c) => !banned.has(c));
+  shuffle(pool).slice(0, M.mines).forEach((c) => { c.mine = true; });
+  M.grid.flat().forEach((c) => { c.n = neighbors(c).filter((x) => x.mine).length; });
+}
+function paint(cell) {
+  if (cell.open) {
+    cell.el.className = 'cell open' + (cell.n ? ' n' + cell.n : '');
+    cell.el.textContent = cell.n || '';
+  } else {
+    cell.el.className = 'cell raised';
+    cell.el.innerHTML = cell.flag ? FLAG_SVG : '';
+  }
+}
+function toggleFlag(cell) {
+  if (M.over || cell.open) return;
+  cell.flag = !cell.flag;
+  M.flags += cell.flag ? 1 : -1;
+  paint(cell);
+  updateLCD();
+}
+function reveal(cell) {
+  if (M.over || cell.flag || cell.open) return;
+  if (!M.started) {
+    placeMines(cell);
+    M.started = true;
+    M.time = 1;
+    updateLCD();
+    M.timer = setInterval(() => { if (M.time < 999) { M.time++; updateLCD(); } }, 1000);
+  }
+  if (cell.mine) { loseMines(cell); return; }
+  const stack = [cell];
+  while (stack.length) {
+    const x = stack.pop();
+    if (x.open || x.flag) continue;
+    x.open = true;
+    M.opened++;
+    paint(x);
+    if (x.n === 0) neighbors(x).forEach((nb) => { if (!nb.open && !nb.mine) stack.push(nb); });
+  }
+  if (M.opened === M.rows * M.cols - M.mines) winMines();
+}
+function chord(cell) {
+  if (M.over || !cell.open || !cell.n) return;
+  const nbs = neighbors(cell);
+  if (nbs.filter((x) => x.flag).length !== cell.n) return;
+  for (const nb of nbs) {
+    if (M.over) return;
+    if (!nb.flag && !nb.open) reveal(nb);
+  }
+}
+function loseMines(hit) {
+  M.over = true;
+  stopMineTimer();
+  M.grid.flat().forEach((c) => {
+    if (c.mine && !c.flag) { c.el.className = 'cell open'; c.el.innerHTML = MINE_SVG; }
+    else if (!c.mine && c.flag) { c.el.className = 'cell open'; c.el.innerHTML = WRONG_SVG; }
+  });
+  hit.el.classList.add('boom');
+  setFace('dead');
+}
+function winMines() {
+  M.over = true;
+  stopMineTimer();
+  M.grid.flat().forEach((c) => { if (c.mine && !c.flag) { c.flag = true; paint(c); } });
+  M.flags = M.mines;
+  updateLCD();
+  setFace('cool');
+  const key = 'ms-best-' + M.level;
+  const prev = Number(load(key) || 0);
+  const record = !prev || M.time < prev;
+  if (record) save(key, String(M.time));
+  renderBest();
+  setTimeout(() => showDialog('지뢰찾기',
+    `${LEVELS[M.level].name} 클리어! 시간 ${M.time}초` + (record ? '<br>새로운 최고 기록입니다!' : `<br>최고 기록 ${prev}초`),
+    [{ label: '새 게임', act: newMines }, { label: '닫기' }]), 200);
+}
+
+/* 지뢰찾기 입력 */
+let pressed = null, lpTimer = null, lpFired = false;
+function cellFrom(e) {
+  const el = e.target.closest && e.target.closest('.cell');
+  return el ? M.grid[+el.dataset.r][+el.dataset.c] : null;
+}
+function clearPress() {
+  if (pressed && !pressed.open) pressed.el.classList.remove('pressed');
+  pressed = null;
+  clearTimeout(lpTimer);
+  if (!M.over) setFace('smile');
+}
+gridEl.addEventListener('contextmenu', (e) => e.preventDefault());
+gridEl.addEventListener('pointerdown', (e) => {
+  if (M.over || dialogOpen()) return;
+  const cell = cellFrom(e);
+  if (!cell) return;
+  if (e.button === 2) { toggleFlag(cell); return; }
+  if (e.button === 1) { e.preventDefault(); chord(cell); return; }
+  if (e.button !== 0) return;
+  pressed = cell;
+  lpFired = false;
+  setFace('oh');
+  if (!cell.open && !cell.flag) cell.el.classList.add('pressed');
+  if (e.pointerType !== 'mouse') {
+    lpTimer = setTimeout(() => { lpFired = true; cell.el.classList.remove('pressed'); toggleFlag(cell); if (!M.over) setFace('smile'); }, 450);
+  }
+});
+gridEl.addEventListener('pointerup', (e) => {
+  if (!pressed) return;
+  const cell = pressed;
+  const target = cellFrom(e);
+  const fired = lpFired;
+  clearPress();
+  if (fired || target !== cell) return;
+  if (cell.open) chord(cell); else reveal(cell);
+});
+gridEl.addEventListener('pointerleave', () => { if (pressed) clearPress(); });
+gridEl.addEventListener('pointercancel', () => { if (pressed) clearPress(); });
+
+/* =========================================================
+   시작
+   ========================================================= */
+const startGame = /mine/i.test(location.hash + location.search) ? 'minesweeper' : 'solitaire';
+renderBest();
+switchGame('solitaire');
+newSolitaire();
+newMines();
+switchGame(startGame);
+</script>
+</body>
+</html>
