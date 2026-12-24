@@ -1,6 +1,8 @@
 # WindowsGames
 윈도우 기본 내장 게임 흉내내기
 
+**바로 플레이하기:** [솔리테어](https://soonbum.github.io/WindowsGames/) · [지뢰찾기](https://soonbum.github.io/WindowsGames/#mine)
+
 `index.html` 파일 하나에 **솔리테어**와 **지뢰찾기**가 함께 들어 있습니다. 설치나 빌드 없이 브라우저로 열면 바로 플레이할 수 있습니다.
 창 위쪽 탭, 바탕화면 아이콘, `게임` 메뉴 가운데 아무 곳에서나 게임을 고를 수 있습니다. 주소 끝에 `#mine`을 붙이면 지뢰찾기로 시작합니다.
 
