@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="teal">#008080</color>
+    <color name="silver">#C0C0C0</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/silver</item>
+        <item name="android:statusBarColor">@color/silver</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
